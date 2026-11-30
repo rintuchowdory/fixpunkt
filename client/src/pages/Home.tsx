@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { trpc } from "@/lib/trpc";
 import {
   ArrowDown,
   ArrowRight,
@@ -20,6 +21,7 @@ import {
 const services = [
   {
     number: "01",
+    slug: "computerhilfe",
     icon: Laptop,
     title: "Computerhilfe",
     description: "Wenn der Rechner streikt, Updates Fragen aufwerfen oder Daten plötzlich verschwunden scheinen.",
@@ -27,6 +29,7 @@ const services = [
   },
   {
     number: "02",
+    slug: "fernwartung",
     icon: Headphones,
     title: "Fernwartung",
     description: "Gemeinsam auf den Bildschirm schauen und Probleme lösen – ohne lange Wege.",
@@ -34,6 +37,7 @@ const services = [
   },
   {
     number: "03",
+    slug: "netzwerk-wlan",
     icon: Network,
     title: "Netzwerk & WLAN",
     description: "Stabiles Internet im ganzen Zuhause oder ein zuverlässiges Netzwerk fürs kleine Büro.",
@@ -41,6 +45,7 @@ const services = [
   },
   {
     number: "04",
+    slug: "geraeteeinrichtung",
     icon: MonitorCog,
     title: "Einrichtung",
     description: "Neue Geräte startklar machen, Daten übertragen und die wichtigsten Einstellungen setzen.",
@@ -48,6 +53,7 @@ const services = [
   },
   {
     number: "05",
+    slug: "digitale-sicherheit",
     icon: ShieldCheck,
     title: "Digitale Sicherheit",
     description: "Sinnvolle Grundlagen für sichere Konten, Updates und den Schutz deiner Geräte.",
@@ -55,6 +61,7 @@ const services = [
   },
   {
     number: "06",
+    slug: "it-betreuung",
     icon: Wrench,
     title: "IT-Betreuung",
     description: "Eine verlässliche Anlaufstelle für die kleinen und großen Technikfragen im Alltag.",
@@ -71,18 +78,22 @@ const steps = [
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sent, setSent] = useState(false);
-
+  const [submitError, setSubmitError] = useState("");
+  const inquiry = trpc.support.submitInquiry.useMutation({
+    onSuccess: () => { setSent(true); setSubmitError(""); },
+    onError: () => setSubmitError("Deine Anfrage konnte gerade nicht gespeichert werden. Bitte versuche es erneut."),
+  });
   const submitRequest = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") || "");
-    const email = String(form.get("email") || "");
-    const topic = String(form.get("topic") || "Allgemeine Anfrage");
-    const message = String(form.get("message") || "");
-    const subject = encodeURIComponent(`IT-Anfrage: ${topic}`);
-    const body = encodeURIComponent(`Name: ${name}\nE-Mail: ${email}\nThema: ${topic}\n\n${message}`);
-    window.location.href = `mailto:hallo@fixpunkt-it.de?subject=${subject}&body=${body}`;
-    setSent(true);
+    setSent(false);
+    setSubmitError("");
+    inquiry.mutate({
+      name: String(form.get("name") || ""),
+      email: String(form.get("email") || ""),
+      subject: String(form.get("topic") || "Allgemeine Anfrage"),
+      message: String(form.get("message") || ""),
+    });
   };
 
   const closeMenu = () => setMenuOpen(false);
@@ -103,6 +114,9 @@ export default function Home() {
           <a href="#leistungen" onClick={closeMenu}>Leistungen</a>
           <a href="#so-gehts" onClick={closeMenu}>So geht’s</a>
           <a href="#ueber-uns" onClick={closeMenu}>Für wen?</a>
+          <a href="/faq" onClick={closeMenu}>FAQ</a>
+          <a href="/termin" onClick={closeMenu}>Terminwunsch</a>
+          <a href="/portal" onClick={closeMenu}>Kundenportal</a>
           <a className="nav-mobile-cta" href="#kontakt" onClick={closeMenu}>Hilfe anfragen <ArrowUpRight size={15} /></a>
         </nav>
         <a className="button button-dark header-cta" href="#kontakt">Hilfe anfragen <ArrowUpRight size={15} /></a>
@@ -148,7 +162,7 @@ export default function Home() {
             <div className="service-grid">
               {services.map((service) => {
                 const Icon = service.icon;
-                return <a className="service-card" href="#kontakt" key={service.number}>
+                return <a className="service-card" href={`/leistungen/${service.slug}`} key={service.number}>
                   <div className="service-top"><span className="service-icon"><Icon size={20} strokeWidth={1.65} /></span><span className="service-number">{service.number}</span></div>
                   <h3>{service.title}</h3><p>{service.description}</p>
                   <div className="service-foot"><span>{service.detail}</span><span className="service-arrow"><ArrowUpRight size={17} /></span></div>
@@ -187,9 +201,10 @@ export default function Home() {
               <label htmlFor="email">E-Mail-Adresse</label><input id="email" name="email" type="email" placeholder="du@beispiel.de" autoComplete="email" required />
               <label htmlFor="topic">Wobei können wir helfen?</label><select id="topic" name="topic" defaultValue="" required><option value="" disabled>Bitte Thema auswählen</option><option>Computerhilfe</option><option>Fernwartung</option><option>Netzwerk &amp; WLAN</option><option>Einrichtung</option><option>Digitale Sicherheit</option><option>IT-Betreuung</option><option>Ich bin mir noch nicht sicher</option></select>
               <label htmlFor="message">Was ist los? <span className="optional-label">KURZ REICHT</span></label><textarea id="message" name="message" rows={3} placeholder="Beschreib kurz, wobei du Unterstützung brauchst …" required />
-              <button className="button button-lime form-submit" type="submit">Anfrage vorbereiten <ArrowRight size={17} /></button>
-              <div className="form-privacy"><Check size={14} /> Deine Angaben werden als E-Mail-Entwurf vorbereitet und nicht auf dieser Website gespeichert.</div>
-              {sent && <p className="form-success" role="status">Dein E-Mail-Programm sollte sich mit der vorbereiteten Nachricht öffnen. Bitte prüfe und versende den Entwurf dort.</p>}
+              <button className="button button-lime form-submit" type="submit" disabled={inquiry.isPending}>{inquiry.isPending ? "Wird gespeichert …" : "Anfrage senden"} <ArrowRight size={17} /></button>
+              <div className="form-privacy"><Check size={14} /> Deine Anfrage wird sicher auf dem Server gespeichert. Eine automatische E-Mail-Bestätigung ist derzeit nicht eingerichtet.</div>
+              {sent && <p className="form-success" role="status">Danke! Deine Anfrage wurde gespeichert. Wir melden uns persönlich bei dir.</p>}
+              {submitError && <p className="form-error" role="alert">{submitError}</p>}
             </form>
           </div>
         </section>
@@ -198,7 +213,7 @@ export default function Home() {
       <footer className="site-footer">
         <a className="brand footer-brand" href="#start"><span className="brand-symbol"><span /><span /><span /><span /></span><span className="brand-name">fixpunkt<span>IT</span></span></a>
         <p>Gute IT-Hilfe. Ganz ohne großes Drama.</p>
-        <div className="footer-links"><a href="#leistungen">Leistungen</a><a href="#kontakt">Kontakt</a><a href="mailto:hallo@fixpunkt-it.de">E-Mail</a></div>
+        <div className="footer-links"><a href="#leistungen">Leistungen</a><a href="/faq">FAQ &amp; Wissen</a><a href="/termin">Terminwunsch</a><a href="/portal">Kundenportal</a><a href="#kontakt">Kontakt</a><a href="mailto:hallo@fixpunkt-it.de">E-Mail</a></div>
         <span className="copyright">© {new Date().getFullYear()} Fixpunkt IT</span>
       </footer>
     </div>
