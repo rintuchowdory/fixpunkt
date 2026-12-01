@@ -45,3 +45,6 @@
 - Lokaler Smoke-Test des Production-Builds: `/api/health` 200, `/api/ready` 503 ohne Datenbank, unbekannte `/api`-Pfade 404 als JSON, Sicherheitsheader gesetzt.
 - Rate Limit live geprüft: vierte Formularanfrage bei `FORM_RATE_LIMIT_MAX=3` liefert 429; Honeypot-Anfrage wird angenommen und nicht gespeichert.
 - Validierungsfehler live geprüft: ungültiger Wunschtermin liefert 400 mit deutschem Klartext; fehlende Datenbank liefert 500 mit generischer Meldung und `requestId`, Ursache steht im Log.
+- [x] Abhängigkeiten gehärtet: `vitest` 2.1.9 → 5.1.2, pnpm 10.18.0 → 10.34.9, gezielte `pnpm.overrides` für `tar`, `postcss`, `browserslist`, `rollup`, `source-map-js`, `picomatch`, `uuid` und `mdast-util-to-hast`. Ergebnis: 73 Advisories (4 kritisch, 30 hoch) → 4 (0 kritisch, 0 hoch, 2 moderat, 2 niedrig); produktiv nur noch 2 niedrige.
+- [x] CI prüft zusätzlich `pnpm audit --prod --audit-level high` blockierend, die Vollbaum-Prüfung bleibt informativ.
+- [x] CI-Workflow und Härtungs-Commit nach GitHub gepusht (`main`), Workflow „CI“ läuft dort grün.

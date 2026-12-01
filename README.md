@@ -84,7 +84,17 @@ dev dependencies, then only production dependencies and `dist` are copied into a
 slim image that runs as the unprivileged `node` user with a `HEALTHCHECK`.
 
 **CI** – `.github/workflows/ci.yml` runs typecheck, tests and build on every push
-and pull request, plus a non-blocking `pnpm audit --audit-level high`.
+and pull request. A production audit (`pnpm audit --prod --audit-level high`) is
+blocking, the full-tree audit is informational because most remaining advisories
+sit in the build toolchain.
+
+**Dependencies** – `pnpm.overrides` pins the transitive packages that carried
+advisories (`tar`, `postcss`, `browserslist`, `rollup`, `source-map-js`,
+`picomatch`, `uuid`, `mdast-util-to-hast`). Together with `vitest` 5 and pnpm
+10.34.9 this took the tree from 73 advisories (4 critical, 30 high) to 4 (0
+critical, 0 high, 2 moderate, 2 low). Re-check with `pnpm audit` before removing
+an override: they exist to force patched versions of packages whose parent has not
+released yet.
 
 ## Database
 
