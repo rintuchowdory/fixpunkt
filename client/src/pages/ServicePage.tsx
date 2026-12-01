@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleHelp, ShieldCheck, Sparkles } from "lucide-react";
+import { useSeo } from "@/hooks/useSeo";
 import "./service-pages.css";
 
 export const serviceSlugs = [
@@ -138,6 +139,12 @@ export type ServicePageProps = { slug: ServiceSlug };
 
 export default function ServicePage({ slug }: ServicePageProps) {
   const service = serviceContent[slug];
+  useSeo({
+    title: service ? `${service.title} – Fixpunkt IT` : "Leistung nicht gefunden – Fixpunkt IT",
+    description: service?.intro,
+    path: `/leistungen/${slug}`,
+    noindex: !service,
+  });
   if (!service) return <main className="sp-not-found"><h1>Leistung nicht gefunden</h1><a href="/">Zur Startseite <ArrowRight size={16} /></a></main>;
 
   return (

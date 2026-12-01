@@ -1,15 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { useSeo } from "@/hooks/useSeo";
 import "./service-pages.css";
 import "./portal.css";
 
 export default function AppointmentPage() {
+  useSeo({
+    title: "Unverbindlicher Terminwunsch – Fixpunkt IT",
+    description: "Wunschtermin für IT-Hilfe anfragen. Der Termin wird nach unserer Rückmeldung bestätigt.",
+    path: "/termin",
+  });
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const appointment = trpc.support.requestAppointment.useMutation({
     onSuccess: () => { setSent(true); setError(""); },
-    onError: () => setError("Der Terminwunsch konnte gerade nicht gespeichert werden. Bitte versuche es erneut."),
+    onError: error => setError(error.data?.code === "BAD_REQUEST" ? error.message : "Der Terminwunsch konnte gerade nicht gespeichert werden. Bitte versuche es erneut."),
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -23,6 +29,8 @@ export default function AppointmentPage() {
       subject: String(form.get("subject") || ""),
       preferredDate: String(form.get("preferredDate") || ""),
       message: String(form.get("message") || ""),
+      // Honeypot: filled only by bots, the server drops those submissions.
+      website: String(form.get("website") || ""),
     });
   };
   return <main className="appointment-page">
@@ -36,7 +44,7 @@ export default function AppointmentPage() {
         <label htmlFor="appointment-phone">Telefon (optional)</label><input id="appointment-phone" name="phone" type="tel" autoComplete="tel" maxLength={40}/>
         <label htmlFor="appointment-subject">Thema</label><select id="appointment-subject" name="subject" defaultValue="" required><option value="" disabled>Bitte auswählen</option><option>Computerhilfe</option><option>Fernwartung</option><option>Netzwerk &amp; WLAN</option><option>Geräteeinrichtung</option><option>Digitale Sicherheit</option><option>IT-Betreuung</option><option>Sonstiges</option></select>
         <label htmlFor="appointment-date">Wunschtermin oder Zeitraum</label><input id="appointment-date" name="preferredDate" type="datetime-local" required/>
-        <label htmlFor="appointment-message">Wobei brauchst du Hilfe?</label><textarea id="appointment-message" name="message" rows={4} maxLength={10000} required placeholder="Eine kurze Beschreibung reicht …"/><p className="portal-hint">Bitte übermittle keine Passwörter oder Bestätigungscodes.</p>
+        <label htmlFor="appointment-message">Wobei brauchst du Hilfe?</label><textarea id="appointment-message" name="message" rows={4} maxLength={10000} required placeholder="Eine kurze Beschreibung reicht …"/><p className="portal-hint">Bitte übermittle keine Passwörter oder Bestätigungscodes.</p><div className="form-trap" aria-hidden="true"><label htmlFor="appointment-website">Website</label><input id="appointment-website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
         {error && <p role="alert" className="portal-error">{error}</p>}
         {sent && <p role="status" className="appointment-success"><Check size={16}/> Terminwunsch gespeichert. Wir melden uns, um den Termin manuell zu bestätigen.</p>}
         <button className="sp-button sp-button-lime" type="submit" disabled={appointment.isPending}>{appointment.isPending ? "Wird gespeichert …" : "Unverbindlich anfragen"}<ArrowRight size={17}/></button>

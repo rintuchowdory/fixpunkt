@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
@@ -134,3 +134,33 @@ export async function getUserByOpenId(openId: string) {
 }
 
 // TODO: add feature queries here as your schema grows.
+
+/**
+ * Readiness probe used by /api/health and /api/ready. Resolves instead of
+ * throwing so a degraded database never takes the web process down with it.
+ */
+export async function checkDatabase(timeoutMs = 1500): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+}> {
+  const startedAt = Date.now();
+  const db = await getDb();
+  if (!db) return { ok: false, latencyMs: 0, error: "DATABASE_URL is not configured" };
+
+  try {
+    await Promise.race([
+      db.execute(sql`select 1`),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("database ping timed out")), timeoutMs).unref?.(),
+      ),
+    ]);
+    return { ok: true, latencyMs: Date.now() - startedAt };
+  } catch (error) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      error: error instanceof Error ? error.message : "database ping failed",
+    };
+  }
+}

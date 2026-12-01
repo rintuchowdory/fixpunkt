@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /portal
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://fixpunkt-nqm34gmt.manus.space/sitemap.xml

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { trpc } from "@/lib/trpc";
+import { useSeo } from "@/hooks/useSeo";
 import {
   ArrowDown,
   ArrowRight,
@@ -76,12 +77,17 @@ const steps = [
 ];
 
 export default function Home() {
+  useSeo({
+    title: "Fixpunkt IT – Schnelle Hilfe. Klare Lösungen.",
+    description: "IT-Hilfe für Zuhause und kleine Unternehmen: Computerhilfe, Fernwartung, Netzwerk und sichere Geräteeinrichtung in und um Aachen.",
+    path: "/",
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const inquiry = trpc.support.submitInquiry.useMutation({
     onSuccess: () => { setSent(true); setSubmitError(""); },
-    onError: () => setSubmitError("Deine Anfrage konnte gerade nicht gespeichert werden. Bitte versuche es erneut."),
+    onError: error => setSubmitError(error.data?.code === "BAD_REQUEST" ? error.message : "Deine Anfrage konnte gerade nicht gespeichert werden. Bitte versuche es erneut."),
   });
   const submitRequest = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -93,6 +99,8 @@ export default function Home() {
       email: String(form.get("email") || ""),
       subject: String(form.get("topic") || "Allgemeine Anfrage"),
       message: String(form.get("message") || ""),
+      // Honeypot: filled only by bots, the server drops those submissions.
+      website: String(form.get("website") || ""),
     });
   };
 
@@ -197,10 +205,10 @@ export default function Home() {
             </div>
             <form className="contact-form" onSubmit={submitRequest}>
               <div className="form-top"><span>DEINE ANFRAGE</span><span>01 / 01</span></div>
-              <label htmlFor="name">Dein Name</label><input id="name" name="name" type="text" placeholder="Wie dürfen wir dich nennen?" autoComplete="name" required />
-              <label htmlFor="email">E-Mail-Adresse</label><input id="email" name="email" type="email" placeholder="du@beispiel.de" autoComplete="email" required />
+              <label htmlFor="name">Dein Name</label><input id="name" name="name" type="text" placeholder="Wie dürfen wir dich nennen?" autoComplete="name" maxLength={160} required />
+              <label htmlFor="email">E-Mail-Adresse</label><input id="email" name="email" type="email" placeholder="du@beispiel.de" autoComplete="email" maxLength={320} required />
               <label htmlFor="topic">Wobei können wir helfen?</label><select id="topic" name="topic" defaultValue="" required><option value="" disabled>Bitte Thema auswählen</option><option>Computerhilfe</option><option>Fernwartung</option><option>Netzwerk &amp; WLAN</option><option>Einrichtung</option><option>Digitale Sicherheit</option><option>IT-Betreuung</option><option>Ich bin mir noch nicht sicher</option></select>
-              <label htmlFor="message">Was ist los? <span className="optional-label">KURZ REICHT</span></label><textarea id="message" name="message" rows={3} placeholder="Beschreib kurz, wobei du Unterstützung brauchst …" required />
+              <label htmlFor="message">Was ist los? <span className="optional-label">KURZ REICHT</span></label><textarea id="message" name="message" rows={3} maxLength={10000} placeholder="Beschreib kurz, wobei du Unterstützung brauchst …" required /><div className="form-trap" aria-hidden="true"><label htmlFor="website">Website</label><input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" /></div>
               <button className="button button-lime form-submit" type="submit" disabled={inquiry.isPending}>{inquiry.isPending ? "Wird gespeichert …" : "Anfrage senden"} <ArrowRight size={17} /></button>
               <div className="form-privacy"><Check size={14} /> Deine Anfrage wird sicher auf dem Server gespeichert. Eine automatische E-Mail-Bestätigung ist derzeit nicht eingerichtet.</div>
               {sent && <p className="form-success" role="status">Danke! Deine Anfrage wurde gespeichert. Wir melden uns persönlich bei dir.</p>}

@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, MessageCircle, ShieldCheck } from "lucide-react";
+import { useSeo } from "@/hooks/useSeo";
 import "./service-pages.css";
 
 type FaqItem = { question: string; answer: string };
@@ -54,6 +55,11 @@ export const faqGroups: FaqGroup[] = [
 export type FaqProps = { initiallyOpen?: string };
 
 export default function Faq({ initiallyOpen }: FaqProps = {}) {
+  useSeo({
+    title: "FAQ & Wissen – Fixpunkt IT",
+    description: "Antworten zu Ablauf, Fernwartung, Datenschutz und Kosten der IT-Hilfe von Fixpunkt IT.",
+    path: "/faq",
+  });
   return (
     <main className="faq-page">
       <div className="sp-topline"><a href="/" className="sp-back"><ArrowLeft size={15} /> Zur Startseite</a><span>FIXPUNKT IT <i /> WISSEN &amp; ANTWORTEN</span></div>

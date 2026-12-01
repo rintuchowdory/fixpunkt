@@ -258,3 +258,13 @@ h1, h2 { font-family: var(--heading); letter-spacing: -.065em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Honeypot field: present in the DOM for bots, invisible and skipped by keyboard
+   and screen-reader users. A filled value makes the server drop the submission. */
+.form-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
