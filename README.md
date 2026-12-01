@@ -108,6 +108,43 @@ Migrations from 0002 on are written by hand and registered in
 `CREATE TABLE` statements that fail on an existing database. Apply with
 `pnpm db:migrate` and verify the journal entry instead of regenerating.
 
+## Deploying to Vercel
+
+The repo ships a Vercel adapter next to the platform deployment, so the same
+routes can run as a single Vercel Function:
+
+- `app.ts` (project root) exports the Express app. Vercel detects that default
+  export and bundles the app into one function; no rewrite for `/api` is needed
+  because the function receives the original path.
+- `vercel.json` sets `pnpm build:vercel`, which builds the client with Vite and
+  copies `dist/public` to `public/` so the CDN serves it. Rewrites fall back to
+  `index.html` for client routes, and the response headers mirror
+  `server/_core/securityHeaders.ts` for static assets.
+- `server/_core/app.ts` holds the route table; `server/_core/index.ts` adds the
+  listener and the dev/static middleware, so a long-running host and the function
+  never drift apart.
+
+Import `rintuchowdory/fixpunkt` at vercel.com/new, or run `vercel --prod` from a
+clone. Required environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | MySQL connection string. Without it `/api/ready` answers 503 and the forms fail. |
+| `MANUS_JWT_SECRET` | Session cookie signing. |
+| `MANUS_PROJECT_ID`, `MANUS_OAUTH_API_URL`, `MANUS_API_URL`, `MANUS_API_KEY` | Platform OAuth, storage and service calls. |
+| `TRUST_PROXY` | Optional. Defaults to trusting one proxy hop in production, which is what both hosts need. |
+
+Two limits of an off-platform deploy: the platform-managed MySQL instance is not
+reachable from Vercel, so point `DATABASE_URL` at your own MySQL (for example
+Aiven or TiDB Serverless) and run `pnpm db:migrate`; and the customer portal logs
+in through platform OAuth, so it needs `MANUS_OAUTH_API_URL` set to a real issuer
+or it stays closed. The public site, the contact and appointment forms and the
+admin area (once a session exists) work with only a database.
+
+Rate limiting is per process. A serverless host runs several instances, so the
+in-memory budgets are per instance there; move `server/_core/rateLimit.ts` onto a
+shared store before relying on the limits at scale.
+
 ## Known limitations
 
 - Rate limits are per process. Scaling to several instances needs a shared store

@@ -6,6 +6,8 @@
 dist/
 build/
 *.dist
+# Static build output copied for CDN hosting
+/public/
 
 # Environment variables
 .env
