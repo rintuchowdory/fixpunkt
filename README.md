@@ -156,3 +156,30 @@ shared store before relying on the limits at scale.
   mailed, and the UI says so.
 - `client/public/sitemap.xml` contains the current `*.manus.space` host; update it
   when the site moves to a custom domain.
+
+## Deploying to Cloudflare Pages
+
+The static client is published at **https://fixpunkt.pages.dev** from a direct
+upload, without a Git integration. `pnpm build:vercel` (same output layout) then
+`pnpm deploy:pages` reproduces it:
+
+```bash
+CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... pnpm deploy:pages
+```
+
+Two details of the Pages direct-upload API are easy to get wrong, and
+`scripts/deploy-pages.mjs` handles both:
+
+1. Asset keys are the SHA-256 hex digest **truncated to 32 characters**. Full
+   64-character digests upload fine but never resolve, and the site then answers
+   500 for every path.
+2. Routing config must be sent as its own multipart field. `_redirects` is
+   ignored for direct uploads, so the SPA fallback lives in
+   `deploy/cloudflare/pages-worker.js` and is sent as `_worker.js`. It serves
+   `index.html` for client routes and answers `/api/*` with a JSON 404.
+
+What this deployment contains: every page and deep link, hashed assets, robots
+and sitemap. What it does not: the JSON API. Contact and appointment forms need
+the Express server plus MySQL, and the customer portal needs the platform OAuth
+issuer, so those stay on the application host until the API is ported to Workers
+(Hono + D1 or an HTTP MySQL driver).
